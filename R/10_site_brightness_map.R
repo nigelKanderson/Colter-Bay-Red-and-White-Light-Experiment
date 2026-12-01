@@ -3,8 +3,8 @@
 # Map of the 7 Colter Bay stations over NLCD 2021 land cover, coloured and
 # labelled by sky brightness (mean_brightness_site: mean DSU of the lights-off
 # sky photos, after EXCLUDE_IMAGES in python/run_sky_brightness.py).
-# CRNR1 and DALO1 have no photos; they carry the value of their nearest
-# photographed site (as in the qmd): CRNR1 <- SHLA1, DALO1 <- AMLA1.
+# CRNR1 has no photos; it carries the value of its nearest photographed
+# site (as in the qmd): CRNR1 <- SHLA1.
 # Colour scale matches the distance-project map (Distance_Project/R/41_site_brightness_map.R).
 # Output: output/figures/site_brightness_map.png
 # =============================================================================
@@ -19,7 +19,8 @@ sites <- tibble(
 
 sky <- read_csv("output/sky_brightness_measurements.csv", show_col_types = FALSE) %>%
   select(site, mean_brightness_site)
-brightness_proxy <- c(CRNR1 = "SHLA1", DALO1 = "AMLA1")
+brightness_proxy <- c(CRNR1 = "SHLA1")
+stopifnot("proxy site already has its own photos" = !any(names(brightness_proxy) %in% sky$site))
 sky <- bind_rows(
   sky %>% mutate(imputed = FALSE),
   tibble(site = names(brightness_proxy),
@@ -83,7 +84,7 @@ p <- ggplot() +
   coord_equal(expand = FALSE) +
   labs(title = "Sky brightness at the 7 Colter Bay stations",
        subtitle = paste0("Mean DSU of the lights-off sky photos; value after each site name.\n",
-                         "* No photos: CRNR1 uses SHLA1's value, DALO1 uses AMLA1's (nearest photographed site).\n",
+                         "* No photos: CRNR1 uses SHLA1's value (nearest photographed site).\n",
                          "Colour scale matches the distance-project map. Background: NLCD 2021 land cover."),
        x = NULL, y = NULL) +
   theme_minimal(base_size = 12) +

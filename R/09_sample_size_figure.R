@@ -1,7 +1,7 @@
 # 09_sample_size_figure.R
 # Sample size (site-nights) by light intensity, colour and year — Colter Bay.
 # Input:  output/sample_size_by_intensity_color.csv, output/sample_size_by_year_intensity.csv
-#         (site-night counts of the modelled data, all 7 sites incl. imputed-brightness CRNR1/DALO1)
+#         (site-night counts of the modelled data, all 7 sites incl. imputed-brightness CRNR1)
 # Output: output/figures/sample_size_intensity.png
 
 library(tidyverse)
@@ -11,7 +11,7 @@ by_int  <- read_csv("output/sample_size_by_intensity_color.csv", show_col_types 
 by_year <- read_csv("output/sample_size_by_year_intensity.csv", show_col_types = FALSE)
 
 col_red   <- "#C0392B"
-col_white <- "#2E86AB"   # blue stands in for white light (as in the qmd)
+col_white <- "#222222"   # black stands in for white light (as in the qmd)
 
 int_levels <- sort(unique(by_int$intensity))
 lab_color  <- c(R = "Red", W = "White")

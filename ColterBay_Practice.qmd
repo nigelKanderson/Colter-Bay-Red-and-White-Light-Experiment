@@ -39,6 +39,10 @@ data_env <- add_habitat(
 )
 data_env <- add_moonlight(data_env)
 
+# Untreated copy: the lighting chunk below starts from this, so it can be re-run
+# without left_join() duplicating color/intensity/block into .x/.y columns.
+data_base <- data_env
+
 ```
 
 ```{r}
@@ -46,11 +50,15 @@ source("R/07_add_light_treatment.R")
 
 data_full <- readRDS('data/data_full.rds')
 
-data_env <- data_env %>%
+data_env <- data_base %>%
   left_join(
-    lighting %>% select(date, color, intensity, block),
+    lighting %>% select(date, color, intensity, block, bucket_night),
     by = "date"
   ) %>%
+  # 2022 UV bucket-trap nights excluded (traps attract insects and can alter
+  # bat foraging), matching the distance project's bat analyses.
+  filter(!coalesce(bucket_night, FALSE)) %>%
+  select(-bucket_night) %>%
   mutate(
     color     = if_else(year %in% c(2021, 2023) & is.na(color), "R", color),
     intensity = if_else(year %in% c(2021, 2023) & is.na(intensity), 75, intensity),
@@ -78,12 +86,13 @@ data_env <- data_env %>%
 sky_brightness <- read.csv("output/sky_brightness_measurements.csv") %>%
   mutate(brightness_imputed = FALSE)
 
-# CRNR1 and DALO1 have no sky photos. Each measured site's photos come from the
-# nearest distance-project site (all within ~110 m), so the missing two take the
-# value of their nearest photographed site by the same rule:
+# CRNR1 has no sky photos. Each measured site's photos come from the nearest
+# distance-project site (all within ~110 m), so CRNR1 takes the value of its
+# nearest photographed site by the same rule:
 #   CRNR1 -> GRTE01 (223 m), the photos used for SHLA1
-#   DALO1 -> GRTE17 (374 m), the photos used for AMLA1
-brightness_proxy <- c(CRNR1 = "SHLA1", DALO1 = "AMLA1")
+# (DALO1 now has its own photos, grte_dalo1_dark_p1-p3.)
+brightness_proxy <- c(CRNR1 = "SHLA1")
+stopifnot("proxy site already has its own photos" = !any(names(brightness_proxy) %in% sky_brightness$site))
 sky_brightness <- bind_rows(
   sky_brightness,
   sky_brightness %>%
@@ -162,7 +171,7 @@ bat_theme <- theme_classic(base_size = 12) +
 
 # Color palette — red/white light as primary contrast, muted supporting colors
 col_red    <- "#C0392B"
-col_white  <- "#2E86AB"   # blue stands in for white light (visible on plot)
+col_white  <- "#222222"   # black stands in for white light (visible on plot)
 col_ribbon <- 0.15        # ribbon alpha
 col_pts    <- "#555555"
 col_yr     <- c("2019" = "#264653", "2020" = "#2A9D8F", "2021" = "#E9C46A",
